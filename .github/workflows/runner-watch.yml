@@ -1,0 +1,40 @@
+# 맥 QA 러너 감시(클라우드) — 맥이 꺼지거나 잠들어도 GitHub 서버에서 15분마다 확인
+# 러너가 online이 아니면: 이슈를 만들어 joun90-droid에게 배정(→ GitHub Mobile 알림) + 처음 한 번 실행 실패(→ 메일)
+# 다시 online이 되면 이슈를 자동으로 닫음
+name: runner-watch
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+permissions:
+  issues: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: check macmini-qa-org
+        env:
+          RUNNER_TOKEN: ${{ secrets.RUNNER_WATCH_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          S=$(GH_TOKEN="$RUNNER_TOKEN" gh api "orgs/jylabsapps/actions/runners?per_page=100" -q '.runners[] | select(.name=="macmini-qa-org") | .status') || S="확인실패"
+          NOW=$(TZ=Asia/Seoul date '+%F %H:%M')
+          echo "상태: ${S:-없음} ($NOW)"
+          OPEN=$(gh issue list -R "$REPO" -l runner-down -s open --json number -q '.[].number')
+          if [ "$S" = "online" ]; then
+            for n in $OPEN; do gh issue close "$n" -R "$REPO" -c "✅ 다시 online ($NOW KST)"; done
+            exit 0
+          fi
+          case "$S" in
+            offline) WHY="오프라인 — 맥이 꺼졌거나 잠들었거나 인터넷이 끊김" ;;
+            "") WHY="등록이 풀림(GitHub에 러너 없음)" ;;
+            *) WHY="상태 확인 실패($S) — 감시 토큰 만료 가능성" ;;
+          esac
+          if [ -z "$OPEN" ]; then
+            gh issue create -R "$REPO" -l runner-down -a joun90-droid \
+              -t "🚨 맥 QA 러너 이상: $WHY" \
+              -b "$NOW KST 확인. 맥 안전장치가 5분마다 자동 복구를 시도합니다. 맥이 꺼져 있으면 전원·잠자기만 확인해 주세요. 복구되면 이 이슈는 자동으로 닫힙니다."
+            echo "::error::맥 QA 러너 이상: $WHY"; exit 1
+          fi
+          echo "::warning::아직 이상(이슈 #$OPEN 열려 있음): $WHY"
