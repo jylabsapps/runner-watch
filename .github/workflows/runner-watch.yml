@@ -1,10 +1,10 @@
-# 맥 QA 러너 감시(클라우드) — 맥이 꺼지거나 잠들어도 GitHub 서버에서 15분마다 확인
+# 맥 QA 러너 감시(클라우드) — 맥이 꺼지거나 잠들어도 GitHub 서버에서 30분마다 확인
 # 러너가 online이 아니면: 이슈를 만들어 joun90-droid에게 배정(→ GitHub Mobile 알림) + 처음 한 번 실행 실패(→ 메일)
 # 다시 online이 되면 이슈를 자동으로 닫음
 name: runner-watch
 on:
   schedule:
-    - cron: '*/15 * * * *'
+    - cron: '*/30 * * * *'
   workflow_dispatch:
 permissions:
   issues: write
