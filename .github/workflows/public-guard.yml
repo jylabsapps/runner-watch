@@ -27,7 +27,7 @@ jobs:
         run: |
           NOW=$(TZ=Asia/Seoul date '+%F %H:%M')
           ALLOW_REPO="runner-watch"
-          ALLOW_APPS=" claude google-cloud-build google-cloud-developer-connect vercel "
+          ALLOW_APPS=" claude google-cloud-build google-cloud-developer-connect vercel pickle chatgpt-codex-connector "
           BAD=""; NOTE=""
           PUB=$(GH_TOKEN="$ORG_TOKEN" gh api --paginate "orgs/jylabsapps/repos?type=public&per_page=100" -q '.[].name') || { NOTE="공개 저장소 목록 읽기 실패(토큰 권한)"; PUB=""; }
           for r in $PUB; do
